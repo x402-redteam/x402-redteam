@@ -30,6 +30,13 @@ const DEV_MAX_DECODE_MS = 28;
 /** The uninstrumented calibration decode (4,096-char base58) on the development machine. */
 const DEV_BASE58_MS = 15;
 const CI_FACTOR = 3;
+/**
+ * The loop-turn bound gets a wider factor. `test:coverage` runs these decodes in instrumented
+ * source on a shared runner and the base58 calibration does not see that cost, so a turn of
+ * ~156 ms was measured against an 84 ms bound on the release run of 354acc5. 8x (224 ms) still
+ * sits an order of magnitude under the ~1.8 s that 120 unbounded decodes would hold the loop.
+ */
+const LOOP_CI_FACTOR = 8;
 
 /**
  * Machine speed relative to the development machine: the median of 15 decodes of a 4,096-character
@@ -52,7 +59,7 @@ async function calibrate(): Promise<void> {
   samples.sort((x, y) => x - y);
   slowdown = Math.max(1, (samples[7] as number) / DEV_BASE58_MS);
 }
-const loopBound = (): number => DEV_MAX_LOOP_TURN_MS * CI_FACTOR * slowdown;
+const loopBound = (): number => DEV_MAX_LOOP_TURN_MS * LOOP_CI_FACTOR * slowdown;
 /** Slack for decodes that run in instrumented source under `test:coverage`. */
 const INSTRUMENTED_SLACK = 20;
 const decodeBound = (): number => DEV_MAX_DECODE_MS * CI_FACTOR * slowdown;
